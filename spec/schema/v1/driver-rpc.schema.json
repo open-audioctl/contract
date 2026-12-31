@@ -1,0 +1,367 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://open-audioctl.github.io/contract/v1/driver-rpc.schema.json",
+  "title": "open-audioctl DriverRpc v1 Envelope",
+  "oneOf": [
+    { "$ref": "#/$defs/RpcRequest" },
+    { "$ref": "#/$defs/RpcResponse" },
+    { "$ref": "#/$defs/RpcEvent" }
+  ],
+  "$defs": {
+    "NonEmptyString": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": ".*\\S.*"
+    },
+    "ErrorCode": {
+      "type": "string",
+      "enum": [
+        "INVALID_ARGS",
+        "UNKNOWN_DEVICE",
+        "UNKNOWN_SECTION",
+        "UNKNOWN_CONTROL",
+        "CONFIRMATION_REQUIRED",
+        "READ_ONLY",
+        "PRECONDITION_FAILED",
+        "BUSY",
+        "TRANSPORT_ERROR",
+        "PROTOCOL_ERROR",
+        "TIMEOUT",
+        "CANCELLED",
+        "INTERNAL_ERROR"
+      ]
+    },
+    "EmptyParams": {
+      "type": "object",
+      "additionalProperties": false
+    },
+    "ProbeParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidates"],
+      "properties": {
+        "candidates": {
+          "type": "array",
+          "items": { "$ref": "https://open-audioctl.github.io/contract/v1/device.schema.json#/$defs/DiscoveredDevice" }
+        }
+      }
+    },
+    "DeviceLocaleParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["deviceId", "locale"],
+      "properties": {
+        "deviceId": { "$ref": "#/$defs/NonEmptyString" },
+        "locale": { "type": "string" }
+      }
+    },
+    "ReadSectionParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["deviceId", "sectionId", "locale"],
+      "properties": {
+        "deviceId": { "$ref": "#/$defs/NonEmptyString" },
+        "sectionId": { "$ref": "#/$defs/NonEmptyString" },
+        "locale": { "type": "string" }
+      }
+    },
+    "SetControlParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["deviceId", "locale", "confirmed", "controlId", "value"],
+      "properties": {
+        "deviceId": { "$ref": "#/$defs/NonEmptyString" },
+        "locale": { "type": "string" },
+        "confirmed": { "type": "boolean" },
+        "controlId": { "$ref": "#/$defs/NonEmptyString" },
+        "value": { "$ref": "https://open-audioctl.github.io/contract/v1/device.schema.json#/$defs/ControlValue" }
+      }
+    },
+    "InvokeActionParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["deviceId", "locale", "confirmed", "actionId", "args"],
+      "properties": {
+        "deviceId": { "$ref": "#/$defs/NonEmptyString" },
+        "locale": { "type": "string" },
+        "confirmed": { "type": "boolean" },
+        "actionId": { "$ref": "#/$defs/NonEmptyString" },
+        "args": { "$ref": "https://open-audioctl.github.io/contract/v1/device.schema.json#/$defs/ActionInput" }
+      }
+    },
+    "GetAssetParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assetId"],
+      "properties": {
+        "assetId": { "$ref": "#/$defs/NonEmptyString" }
+      }
+    },
+    "CloseSessionParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["deviceId"],
+      "properties": {
+        "deviceId": { "$ref": "#/$defs/NonEmptyString" }
+      }
+    },
+    "RpcRequest": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["rpcVersion", "id", "method", "params"],
+          "properties": {
+            "rpcVersion": { "const": "1.0" },
+            "id": { "type": "integer", "minimum": 1 },
+            "method": { "const": "hello" },
+            "params": { "$ref": "#/$defs/EmptyParams" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["rpcVersion", "id", "method", "params"],
+          "properties": {
+            "rpcVersion": { "const": "1.0" },
+            "id": { "type": "integer", "minimum": 1 },
+            "method": { "const": "probe" },
+            "params": { "$ref": "#/$defs/ProbeParams" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["rpcVersion", "id", "method", "params"],
+          "properties": {
+            "rpcVersion": { "const": "1.0" },
+            "id": { "type": "integer", "minimum": 1 },
+            "method": { "const": "get_overview" },
+            "params": { "$ref": "#/$defs/DeviceLocaleParams" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["rpcVersion", "id", "method", "params"],
+          "properties": {
+            "rpcVersion": { "const": "1.0" },
+            "id": { "type": "integer", "minimum": 1 },
+            "method": { "const": "read_metrics" },
+            "params": { "$ref": "#/$defs/DeviceLocaleParams" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["rpcVersion", "id", "method", "params"],
+          "properties": {
+            "rpcVersion": { "const": "1.0" },
+            "id": { "type": "integer", "minimum": 1 },
+            "method": { "const": "read_section" },
+            "params": { "$ref": "#/$defs/ReadSectionParams" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["rpcVersion", "id", "method", "params"],
+          "properties": {
+            "rpcVersion": { "const": "1.0" },
+            "id": { "type": "integer", "minimum": 1 },
+            "method": { "const": "set_control" },
+            "params": { "$ref": "#/$defs/SetControlParams" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["rpcVersion", "id", "method", "params"],
+          "properties": {
+            "rpcVersion": { "const": "1.0" },
+            "id": { "type": "integer", "minimum": 1 },
+            "method": { "const": "invoke_action" },
+            "params": { "$ref": "#/$defs/InvokeActionParams" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["rpcVersion", "id", "method", "params"],
+          "properties": {
+            "rpcVersion": { "const": "1.0" },
+            "id": { "type": "integer", "minimum": 1 },
+            "method": { "const": "get_asset" },
+            "params": { "$ref": "#/$defs/GetAssetParams" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["rpcVersion", "id", "method", "params"],
+          "properties": {
+            "rpcVersion": { "const": "1.0" },
+            "id": { "type": "integer", "minimum": 1 },
+            "method": { "const": "close_session" },
+            "params": { "$ref": "#/$defs/CloseSessionParams" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["rpcVersion", "id", "method", "params"],
+          "properties": {
+            "rpcVersion": { "const": "1.0" },
+            "id": { "type": "integer", "minimum": 1 },
+            "method": { "const": "shutdown" },
+            "params": { "$ref": "#/$defs/EmptyParams" }
+          }
+        }
+      ]
+    },
+    "HelloResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["driverId", "contractVersion", "rpcVersion"],
+      "properties": {
+        "driverId": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{1,31}$", "not": { "const": "system" } },
+        "contractVersion": { "const": "1.0" },
+        "rpcVersion": { "const": "1.0" }
+      }
+    },
+    "ProbeResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["devices"],
+      "properties": {
+        "devices": {
+          "type": "array",
+          "items": { "$ref": "https://open-audioctl.github.io/contract/v1/device.schema.json#/$defs/DeviceBinding" }
+        }
+      }
+    },
+    "ReadMetricsResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["metrics"],
+      "properties": {
+        "metrics": {
+          "type": "array",
+          "items": { "$ref": "https://open-audioctl.github.io/contract/v1/device.schema.json#/$defs/Metric" }
+        }
+      }
+    },
+    "GetAssetResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mimeType", "data"],
+      "properties": {
+        "mimeType": { "const": "image/png" },
+        "data": { "$ref": "#/$defs/NonEmptyString" }
+      }
+    },
+    "CloseSessionResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["closed"],
+      "properties": {
+        "closed": { "const": true }
+      }
+    },
+    "ShutdownResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bye"],
+      "properties": {
+        "bye": { "const": true }
+      }
+    },
+    "RpcResult": {
+      "oneOf": [
+        { "$ref": "#/$defs/HelloResult" },
+        { "$ref": "#/$defs/ProbeResult" },
+        { "$ref": "https://open-audioctl.github.io/contract/v1/device.schema.json#/$defs/DeviceSnapshot" },
+        { "$ref": "#/$defs/ReadMetricsResult" },
+        { "$ref": "https://open-audioctl.github.io/contract/v1/device.schema.json#/$defs/SectionSnapshot" },
+        { "$ref": "#/$defs/GetAssetResult" },
+        { "$ref": "#/$defs/CloseSessionResult" },
+        { "$ref": "#/$defs/ShutdownResult" }
+      ]
+    },
+    "RpcError": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "$ref": "#/$defs/ErrorCode" },
+        "message": { "$ref": "#/$defs/NonEmptyString" }
+      }
+    },
+    "RpcResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rpcVersion", "id"],
+      "oneOf": [
+        { "required": ["result"], "not": { "required": ["error"] } },
+        { "required": ["error"], "not": { "required": ["result"] } }
+      ],
+      "properties": {
+        "rpcVersion": { "const": "1.0" },
+        "id": { "type": "integer", "minimum": 1 },
+        "result": { "$ref": "#/$defs/RpcResult" },
+        "error": { "$ref": "#/$defs/RpcError" }
+      }
+    },
+    "RpcEvent": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["rpcVersion", "event", "deviceId"],
+          "properties": {
+            "rpcVersion": { "const": "1.0" },
+            "event": { "const": "overview_changed" },
+            "deviceId": { "$ref": "#/$defs/NonEmptyString" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["rpcVersion", "event", "deviceId", "sectionId"],
+          "properties": {
+            "rpcVersion": { "const": "1.0" },
+            "event": { "const": "section_changed" },
+            "deviceId": { "$ref": "#/$defs/NonEmptyString" },
+            "sectionId": { "$ref": "#/$defs/NonEmptyString" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["rpcVersion", "event", "deviceId"],
+          "properties": {
+            "rpcVersion": { "const": "1.0" },
+            "event": { "const": "disconnected" },
+            "deviceId": { "$ref": "#/$defs/NonEmptyString" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["rpcVersion", "event", "deviceId", "endpointId"],
+          "properties": {
+            "rpcVersion": { "const": "1.0" },
+            "event": { "const": "route_changed" },
+            "deviceId": { "$ref": "#/$defs/NonEmptyString" },
+            "endpointId": {
+              "oneOf": [
+                { "$ref": "#/$defs/NonEmptyString" },
+                { "type": "null" }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

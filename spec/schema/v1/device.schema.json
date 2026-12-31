@@ -1,0 +1,583 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://open-audioctl.github.io/contract/v1/device.schema.json",
+  "title": "open-audioctl Device & UI Primitive Contract v1",
+  "oneOf": [
+    { "$ref": "#/$defs/DeviceSnapshot" },
+    { "$ref": "#/$defs/SectionSnapshot" }
+  ],
+  "$defs": {
+    "NonEmptyString": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": ".*\\S.*"
+    },
+    "SnapshotLocale": {
+      "description": "At least two Unicode characters, with no Unicode White_Space at either end.",
+      "type": "string",
+      "minLength": 2,
+      "not": {
+        "pattern": "^[\u0009-\u000d\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]|[\u0009-\u000d\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]$"
+      }
+    },
+    "DeviceKind": {
+      "type": "string",
+      "enum": [
+        "headphones",
+        "earbuds",
+        "headset",
+        "microphone",
+        "audio_interface",
+        "speaker",
+        "dongle"
+      ]
+    },
+    "DeviceVisual": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["themeIcon"],
+      "properties": {
+        "themeIcon": { "$ref": "#/$defs/NonEmptyString" },
+        "assetId": { "$ref": "#/$defs/NonEmptyString" }
+      }
+    },
+    "DeviceDescriptor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "driverId", "kind", "vendor", "model", "displayName", "address", "visual"],
+      "properties": {
+        "id": { "$ref": "#/$defs/NonEmptyString" },
+        "driverId": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{1,31}$" },
+        "kind": { "$ref": "#/$defs/DeviceKind" },
+        "vendor": { "$ref": "#/$defs/NonEmptyString" },
+        "model": { "$ref": "#/$defs/NonEmptyString" },
+        "displayName": { "$ref": "#/$defs/NonEmptyString" },
+        "address": { "$ref": "#/$defs/NonEmptyString" },
+        "visual": { "$ref": "#/$defs/DeviceVisual" }
+      }
+    },
+    "DiscoveredTransport": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "address", "name"],
+          "properties": {
+            "kind": { "const": "bluetooth" },
+            "address": { "$ref": "#/$defs/NonEmptyString" },
+            "name": { "type": "string" },
+            "alias": { "type": "string" },
+            "modalias": { "type": "string" },
+            "uuids": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/NonEmptyString" }
+            },
+            "companyIds": {
+              "type": "array",
+              "items": { "type": "integer", "minimum": 0, "maximum": 65535 }
+            },
+            "connected": { "type": "boolean" },
+            "paired": { "type": "boolean" },
+            "blocked": { "type": "boolean" },
+            "batteryPercent": { "type": "integer", "minimum": 0, "maximum": 100 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "address", "vid", "pid"],
+          "properties": {
+            "kind": { "const": "usb_hid" },
+            "address": { "$ref": "#/$defs/NonEmptyString" },
+            "vid": { "type": "integer", "minimum": 0, "maximum": 65535 },
+            "pid": { "type": "integer", "minimum": 0, "maximum": 65535 },
+            "serial": { "type": "string" },
+            "sysfsPort": { "type": "string" },
+            "interfaceNumber": { "type": "integer", "minimum": 0, "maximum": 255 },
+            "usagePages": {
+              "type": "array",
+              "items": { "type": "integer", "minimum": 0, "maximum": 65535 }
+            },
+            "product": { "type": "string" },
+            "path": { "type": "string" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "address", "vid", "pid"],
+          "properties": {
+            "kind": { "const": "usb_control" },
+            "address": { "$ref": "#/$defs/NonEmptyString" },
+            "vid": { "type": "integer", "minimum": 0, "maximum": 65535 },
+            "pid": { "type": "integer", "minimum": 0, "maximum": 65535 },
+            "serial": { "type": "string" },
+            "sysfsPort": { "type": "string" },
+            "interfaceNumber": { "type": "integer", "minimum": 0, "maximum": 255 },
+            "product": { "type": "string" },
+            "path": { "type": "string" }
+          }
+        }
+      ]
+    },
+    "DiscoveredDevice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["endpointId", "transport"],
+      "properties": {
+        "endpointId": { "$ref": "#/$defs/NonEmptyString" },
+        "transport": { "$ref": "#/$defs/DiscoveredTransport" }
+      }
+    },
+    "DeviceBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["descriptor", "endpointIds"],
+      "properties": {
+        "descriptor": { "$ref": "#/$defs/DeviceDescriptor" },
+        "endpointIds": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/NonEmptyString" }
+        },
+        "background": { "type": "boolean" }
+      }
+    },
+    "Metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "shortLabel", "label", "valueText", "state", "tooltip"],
+      "properties": {
+        "id": { "$ref": "#/$defs/NonEmptyString" },
+        "kind": { "type": "string", "enum": ["battery", "level", "status"] },
+        "shortLabel": { "$ref": "#/$defs/NonEmptyString" },
+        "label": { "$ref": "#/$defs/NonEmptyString" },
+        "valueText": { "$ref": "#/$defs/NonEmptyString" },
+        "percent": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "state": {
+          "type": "string",
+          "enum": ["normal", "low", "charging", "cached", "unavailable"]
+        },
+        "charging": { "type": "boolean" },
+        "tooltip": { "$ref": "#/$defs/NonEmptyString" }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["charging"] },
+          "then": { "properties": { "kind": { "const": "battery" } } }
+        }
+      ]
+    },
+    "Severity": {
+      "type": "string",
+      "enum": ["info", "positive", "warning", "error"]
+    },
+    "NoticeCategory": {
+      "type": "string",
+      "enum": ["update_available", "operation"]
+    },
+    "ConfirmPrompt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["severity", "text", "confirmLabel", "cancelLabel"],
+      "properties": {
+        "severity": { "$ref": "#/$defs/Severity" },
+        "text": { "$ref": "#/$defs/NonEmptyString" },
+        "confirmLabel": { "$ref": "#/$defs/NonEmptyString" },
+        "cancelLabel": { "$ref": "#/$defs/NonEmptyString" }
+      }
+    },
+    "NoticeAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label"],
+      "oneOf": [
+        {
+          "required": ["actionId"],
+          "not": { "required": ["sectionId"] }
+        },
+        {
+          "required": ["sectionId"],
+          "not": { "required": ["actionId"] }
+        }
+      ],
+      "properties": {
+        "actionId": { "$ref": "#/$defs/NonEmptyString" },
+        "sectionId": { "$ref": "#/$defs/NonEmptyString" },
+        "label": { "$ref": "#/$defs/NonEmptyString" },
+        "icon": { "$ref": "#/$defs/NonEmptyString" },
+        "confirm": { "$ref": "#/$defs/ConfirmPrompt" }
+      }
+    },
+    "Notice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "severity", "text", "actions"],
+      "properties": {
+        "id": { "$ref": "#/$defs/NonEmptyString" },
+        "severity": { "$ref": "#/$defs/Severity" },
+        "category": { "$ref": "#/$defs/NoticeCategory" },
+        "text": { "$ref": "#/$defs/NonEmptyString" },
+        "actions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NoticeAction" }
+        }
+      }
+    },
+    "SectionDescriptor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "subtitle", "icon", "badge"],
+      "properties": {
+        "id": { "$ref": "#/$defs/NonEmptyString" },
+        "title": { "$ref": "#/$defs/NonEmptyString" },
+        "subtitle": { "type": "string" },
+        "icon": { "$ref": "#/$defs/NonEmptyString" },
+        "badge": { "type": "boolean" },
+        "refreshActionId": { "$ref": "#/$defs/NonEmptyString" }
+      }
+    },
+    "ChoiceOption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "label"],
+      "properties": {
+        "value": { "$ref": "#/$defs/NonEmptyString" },
+        "label": { "$ref": "#/$defs/NonEmptyString" },
+        "hint": { "$ref": "#/$defs/NonEmptyString" },
+        "icon": { "$ref": "#/$defs/NonEmptyString" },
+        "confirm": { "$ref": "#/$defs/ConfirmPrompt" }
+      }
+    },
+    "CurveBand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "shortLabel", "fullLabel", "value"],
+      "properties": {
+        "id": { "$ref": "#/$defs/NonEmptyString" },
+        "shortLabel": { "$ref": "#/$defs/NonEmptyString" },
+        "fullLabel": { "$ref": "#/$defs/NonEmptyString" },
+        "value": { "type": "integer" }
+      }
+    },
+    "CurveExtraSlider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "value", "min", "max", "step"],
+      "properties": {
+        "id": { "$ref": "#/$defs/NonEmptyString" },
+        "label": { "$ref": "#/$defs/NonEmptyString" },
+        "value": { "type": "integer" },
+        "min": { "type": "integer" },
+        "max": { "type": "integer" },
+        "step": { "type": "integer", "minimum": 1 },
+        "unit": { "type": "string" }
+      }
+    },
+    "CurveValueItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "value"],
+      "properties": {
+        "id": { "$ref": "#/$defs/NonEmptyString" },
+        "value": { "type": "integer" }
+      }
+    },
+    "CurveEdit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["revision", "bands"],
+      "properties": {
+        "revision": { "$ref": "#/$defs/NonEmptyString" },
+        "bands": {
+          "type": "array",
+          "minItems": 2,
+          "items": { "$ref": "#/$defs/CurveValueItem" }
+        },
+        "extraSliders": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/CurveValueItem" }
+        }
+      }
+    },
+    "ControlValue": {
+      "oneOf": [
+        { "type": "boolean" },
+        { "type": "integer" },
+        { "type": "string" },
+        { "$ref": "#/$defs/CurveEdit" }
+      ]
+    },
+    "ActionInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "option": { "$ref": "#/$defs/NonEmptyString" },
+        "localFile": { "$ref": "#/$defs/NonEmptyString" }
+      }
+    },
+    "Control": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "kind", "label", "writable", "value"],
+          "properties": {
+            "id": { "$ref": "#/$defs/NonEmptyString" },
+            "kind": { "const": "toggle" },
+            "label": { "$ref": "#/$defs/NonEmptyString" },
+            "hint": { "$ref": "#/$defs/NonEmptyString" },
+            "writable": { "type": "boolean" },
+            "disabledReason": { "$ref": "#/$defs/NonEmptyString" },
+            "confirm": { "$ref": "#/$defs/ConfirmPrompt" },
+            "expectsReconnect": { "type": "boolean" },
+            "value": { "type": "boolean" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "kind", "label", "writable", "value", "presentation", "options"],
+          "properties": {
+            "id": { "$ref": "#/$defs/NonEmptyString" },
+            "kind": { "const": "choice" },
+            "label": { "$ref": "#/$defs/NonEmptyString" },
+            "hint": { "$ref": "#/$defs/NonEmptyString" },
+            "writable": { "type": "boolean" },
+            "disabledReason": { "$ref": "#/$defs/NonEmptyString" },
+            "confirm": { "$ref": "#/$defs/ConfirmPrompt" },
+            "expectsReconnect": { "type": "boolean" },
+            "value": { "$ref": "#/$defs/NonEmptyString" },
+            "presentation": { "type": "string", "enum": ["dropdown", "segmented"] },
+            "options": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/ChoiceOption" }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "kind", "label", "writable", "value", "min", "max", "step"],
+          "properties": {
+            "id": { "$ref": "#/$defs/NonEmptyString" },
+            "kind": { "const": "range" },
+            "label": { "$ref": "#/$defs/NonEmptyString" },
+            "hint": { "$ref": "#/$defs/NonEmptyString" },
+            "writable": { "type": "boolean" },
+            "disabledReason": { "$ref": "#/$defs/NonEmptyString" },
+            "confirm": { "$ref": "#/$defs/ConfirmPrompt" },
+            "expectsReconnect": { "type": "boolean" },
+            "value": { "type": "integer" },
+            "min": { "type": "integer" },
+            "max": { "type": "integer" },
+            "step": { "type": "integer", "minimum": 1 },
+            "unit": { "type": "string" },
+            "formattedValue": { "$ref": "#/$defs/NonEmptyString" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "kind", "label", "writable", "revision", "bands", "min", "max", "step", "unit", "applyLabel", "cancelLabel"],
+          "properties": {
+            "id": { "$ref": "#/$defs/NonEmptyString" },
+            "kind": { "const": "curve" },
+            "label": { "$ref": "#/$defs/NonEmptyString" },
+            "hint": { "$ref": "#/$defs/NonEmptyString" },
+            "writable": { "type": "boolean" },
+            "disabledReason": { "$ref": "#/$defs/NonEmptyString" },
+            "confirm": { "$ref": "#/$defs/ConfirmPrompt" },
+            "expectsReconnect": { "type": "boolean" },
+            "revision": { "$ref": "#/$defs/NonEmptyString" },
+            "bands": {
+              "type": "array",
+              "minItems": 2,
+              "items": { "$ref": "#/$defs/CurveBand" }
+            },
+            "min": { "type": "integer" },
+            "max": { "type": "integer" },
+            "step": { "type": "integer", "minimum": 1 },
+            "unit": { "$ref": "#/$defs/NonEmptyString" },
+            "extraSliders": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/CurveExtraSlider" }
+            },
+            "applyLabel": { "$ref": "#/$defs/NonEmptyString" },
+            "cancelLabel": { "$ref": "#/$defs/NonEmptyString" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "kind", "label", "writable", "buttonLabel", "emphasis"],
+          "properties": {
+            "id": { "$ref": "#/$defs/NonEmptyString" },
+            "kind": { "const": "action" },
+            "label": { "$ref": "#/$defs/NonEmptyString" },
+            "hint": { "$ref": "#/$defs/NonEmptyString" },
+            "writable": { "type": "boolean" },
+            "disabledReason": { "$ref": "#/$defs/NonEmptyString" },
+            "confirm": { "$ref": "#/$defs/ConfirmPrompt" },
+            "expectsReconnect": { "type": "boolean" },
+            "buttonLabel": { "$ref": "#/$defs/NonEmptyString" },
+            "icon": { "$ref": "#/$defs/NonEmptyString" },
+            "emphasis": { "type": "string", "enum": ["normal", "primary", "destructive"] },
+            "options": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/ChoiceOption" }
+            },
+            "acceptsLocalFile": { "type": "boolean" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "kind", "label", "writable", "state", "stepText", "percent", "cancellable"],
+          "properties": {
+            "id": { "$ref": "#/$defs/NonEmptyString" },
+            "kind": { "const": "progress" },
+            "label": { "$ref": "#/$defs/NonEmptyString" },
+            "hint": { "$ref": "#/$defs/NonEmptyString" },
+            "writable": { "const": false },
+            "disabledReason": { "$ref": "#/$defs/NonEmptyString" },
+            "state": {
+              "type": "string",
+              "enum": ["idle", "running", "completed", "failed", "cancelled"]
+            },
+            "stageTitle": { "$ref": "#/$defs/NonEmptyString" },
+            "stepText": { "$ref": "#/$defs/NonEmptyString" },
+            "percent": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "detail": { "$ref": "#/$defs/NonEmptyString" },
+            "cancellable": { "type": "boolean" },
+            "cancelActionId": { "$ref": "#/$defs/NonEmptyString" },
+            "cancelLabel": { "$ref": "#/$defs/NonEmptyString" },
+            "error": { "$ref": "#/$defs/NonEmptyString" }
+          },
+          "allOf": [
+            {
+              "if": { "properties": { "cancellable": { "const": true } } },
+              "then": { "required": ["cancelActionId", "cancelLabel"] },
+              "else": {
+                "not": {
+                  "anyOf": [
+                    { "required": ["cancelActionId"] },
+                    { "required": ["cancelLabel"] }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "kind", "label", "writable", "value"],
+          "properties": {
+            "id": { "$ref": "#/$defs/NonEmptyString" },
+            "kind": { "const": "text" },
+            "label": { "$ref": "#/$defs/NonEmptyString" },
+            "hint": { "$ref": "#/$defs/NonEmptyString" },
+            "writable": { "const": false },
+            "disabledReason": { "$ref": "#/$defs/NonEmptyString" },
+            "value": { "type": "string" },
+            "monospace": { "type": "boolean" },
+            "url": {
+              "type": "string",
+              "pattern": "^https://\\S+$"
+            }
+          }
+        }
+      ]
+    },
+    "ControlGroup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "controls"],
+      "properties": {
+        "id": { "$ref": "#/$defs/NonEmptyString" },
+        "title": { "$ref": "#/$defs/NonEmptyString" },
+        "controls": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Control" }
+        }
+      }
+    },
+    "DeviceSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "locale",
+        "device",
+        "connected",
+        "writable",
+        "metrics",
+        "quickControls",
+        "notices",
+        "sections"
+      ],
+      "properties": {
+        "schemaVersion": { "type": "string", "const": "1.0" },
+        "locale": { "$ref": "#/$defs/SnapshotLocale" },
+        "device": { "$ref": "#/$defs/DeviceDescriptor" },
+        "connected": { "type": "boolean" },
+        "writable": { "type": "boolean" },
+        "subtitle": { "$ref": "#/$defs/NonEmptyString" },
+        "subtitleSectionId": { "$ref": "#/$defs/NonEmptyString" },
+        "primaryChoiceId": { "$ref": "#/$defs/NonEmptyString" },
+        "outputNames": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NonEmptyString" }
+        },
+        "inputNames": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NonEmptyString" }
+        },
+        "metrics": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Metric" }
+        },
+        "quickControls": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Control" }
+        },
+        "notices": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Notice" }
+        },
+        "sections": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/SectionDescriptor" }
+        }
+      }
+    },
+    "SectionSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "locale", "deviceId", "sectionId", "notices", "groups"],
+      "properties": {
+        "schemaVersion": { "type": "string", "const": "1.0" },
+        "locale": { "$ref": "#/$defs/SnapshotLocale" },
+        "deviceId": { "$ref": "#/$defs/NonEmptyString" },
+        "sectionId": { "$ref": "#/$defs/NonEmptyString" },
+        "notices": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Notice" }
+        },
+        "groups": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ControlGroup" }
+        }
+      }
+    },
+    "Snapshot": {
+      "oneOf": [
+        { "$ref": "#/$defs/DeviceSnapshot" },
+        { "$ref": "#/$defs/SectionSnapshot" }
+      ]
+    }
+  }
+}

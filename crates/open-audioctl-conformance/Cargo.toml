@@ -1,0 +1,31 @@
+[package]
+name = "open-audioctl-conformance"
+description = "Automated v1 Draft 2020-12 schema, localization, stdio RPC, and safety conformance verifier for open-audioctl drivers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+readme = "../../README.md"
+keywords = ["audio", "driver", "conformance"]
+categories = ["development-tools::testing"]
+
+repository.workspace = true
+include = [
+    "Cargo.toml",
+    "src/**",
+    "schemas/**",
+]
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "open-audioctl-conformance"
+path = "src/main.rs"
+
+[dependencies]
+base64.workspace = true
+jsonschema.workspace = true
+open-audioctl-contract.workspace = true
+serde_json.workspace = true
+toml.workspace = true

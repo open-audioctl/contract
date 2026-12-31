@@ -1,0 +1,57 @@
+<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"
+  "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
+<node>
+  <interface name="io.github.open_audioctl.Device1">
+    <property name="Id" type="s" access="read"/>
+    <property name="DriverId" type="s" access="read"/>
+    <property name="Kind" type="s" access="read"/>
+    <property name="Vendor" type="s" access="read"/>
+    <property name="Model" type="s" access="read"/>
+    <property name="DisplayName" type="s" access="read"/>
+    <property name="Address" type="s" access="read"/>
+    <property name="Connected" type="b" access="read"/>
+    <property name="Writable" type="b" access="read"/>
+    <property name="ThemeIcon" type="s" access="read"/>
+    <property name="AssetId" type="s" access="read"/>
+    <property name="Revision" type="t" access="read"/>
+
+    <method name="GetOverview">
+      <arg name="locale" type="s" direction="in"/>
+      <arg name="snapshot_json" type="s" direction="out"/>
+    </method>
+
+    <method name="ReadMetrics">
+      <arg name="locale" type="s" direction="in"/>
+      <arg name="metrics_json" type="s" direction="out"/>
+    </method>
+
+    <method name="ReadSection">
+      <arg name="section_id" type="s" direction="in"/>
+      <arg name="locale" type="s" direction="in"/>
+      <arg name="section_json" type="s" direction="out"/>
+    </method>
+
+    <method name="SetControl">
+      <arg name="control_id" type="s" direction="in"/>
+      <arg name="value_json" type="s" direction="in"/>
+      <arg name="confirmed" type="b" direction="in"/>
+      <arg name="locale" type="s" direction="in"/>
+      <arg name="updated_json" type="s" direction="out"/>
+    </method>
+
+    <method name="InvokeAction">
+      <arg name="action_id" type="s" direction="in"/>
+      <arg name="args_json" type="s" direction="in"/>
+      <arg name="confirmed" type="b" direction="in"/>
+      <arg name="locale" type="s" direction="in"/>
+      <arg name="updated_json" type="s" direction="out"/>
+    </method>
+
+    <method name="CloseSession"/>
+
+    <signal name="OverviewChanged"/>
+    <signal name="SectionChanged">
+      <arg name="section_id" type="s"/>
+    </signal>
+  </interface>
+</node>

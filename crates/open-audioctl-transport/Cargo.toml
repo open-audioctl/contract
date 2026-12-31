@@ -1,0 +1,19 @@
+[package]
+name = "open-audioctl-transport"
+description = "OS- and runtime-agnostic transport traits (RFCOMM, BLE GATT, USB HID, USB control, HTTP) for open-audioctl drivers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+readme = "../../README.md"
+keywords = ["audio", "bluetooth", "hid", "transport"]
+categories = ["hardware-support"]
+
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+test-util = []

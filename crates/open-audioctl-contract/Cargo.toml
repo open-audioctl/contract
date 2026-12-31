@@ -1,0 +1,19 @@
+[package]
+name = "open-audioctl-contract"
+description = "Versioned domain, UI primitive, localization, manifest, and DriverRpc v1 contracts for open-audioctl"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+readme = "../../README.md"
+keywords = ["audio", "driver", "protocol"]
+categories = ["multimedia::audio"]
+
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true

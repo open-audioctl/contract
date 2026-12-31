@@ -1,0 +1,26 @@
+<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"
+  "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
+<node name="/io/github/open_audioctl">
+  <interface name="io.github.open_audioctl.Manager1">
+    <property name="ApiVersion" type="s" access="read"/>
+    <property name="InstalledDrivers" type="as" access="read"/>
+    <property name="DevicePaths" type="ao" access="read"/>
+    <property name="Proxy" type="s" access="read"/>
+
+    <method name="Refresh"/>
+
+    <method name="SetProxy">
+      <arg name="proxy_url" type="s" direction="in"/>
+    </method>
+
+    <method name="GetAsset">
+      <arg name="asset_id" type="s" direction="in"/>
+      <arg name="mime_type" type="s" direction="out"/>
+      <arg name="data" type="ay" direction="out"/>
+    </method>
+
+    <signal name="DriversReloaded">
+      <arg name="driver_ids" type="as"/>
+    </signal>
+  </interface>
+</node>
