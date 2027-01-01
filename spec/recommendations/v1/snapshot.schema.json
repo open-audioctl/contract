@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Recommendations1.GetRecommendations response",
+  "type": "object", "additionalProperties": false,
+  "required": ["schemaVersion", "ready", "revision", "recommendations"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "ready": {"type": "boolean"},
+    "revision": {"type": "integer", "minimum": 0},
+    "recommendations": {"type": "array", "items": {"$ref": "#/$defs/entry"}}
+  },
+  "if": {"properties": {"ready": {"const": false}}},
+  "then": {"properties": {"revision": {"const": 0}, "recommendations": {"maxItems": 0}}},
+  "else": {"properties": {"revision": {"minimum": 1}}},
+  "$defs": {
+    "entry": {
+      "type": "object", "additionalProperties": false,
+      "required": ["modelId", "driverId", "role", "transport", "state", "reason"],
+      "properties": {
+        "modelId": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{1,31}/[a-z0-9][a-z0-9_-]{0,63}$"},
+        "driverId": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{1,31}$"},
+        "role": {"enum": ["headset", "dongle", "microphone"]},
+        "transport": {"enum": ["bluetooth", "usb_hid"]},
+        "deviceKey": {"type": "integer", "minimum": 0, "description": "Zero-based hint into the current Manager1.DevicePaths array. Recheck the live device before use."},
+        "state": {"type": "string"}, "reason": {"type": "string"}
+      },
+      "oneOf": [
+        {"properties": {"state": {"const": "missing"}, "reason": {"const": "driver_missing"}}},
+        {"properties": {"state": {"const": "bound"}, "reason": {"const": "ready"}}},
+        {"properties": {"state": {"const": "busy"}, "reason": {"const": "active_job"}}},
+        {"properties": {"state": {"const": "conflict"}, "reason": {"enum": ["other_owner", "user_override"]}}},
+        {"properties": {"state": {"const": "error"}, "reason": {"enum": ["invalid_manifest", "binary_unavailable", "access_denied", "incompatible", "launch_failed", "probe_rejected", "driver_crashed"]}}}
+      ]
+    }
+  }
+}

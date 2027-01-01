@@ -1,0 +1,10 @@
+<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"
+  "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
+<node name="/io/github/open_audioctl">
+  <interface name="io.github.open_audioctl.Recommendations1">
+    <method name="GetRecommendations">
+      <arg name="snapshot" type="s" direction="out"/>
+    </method>
+    <signal name="RecommendationsChanged"/>
+  </interface>
+</node>

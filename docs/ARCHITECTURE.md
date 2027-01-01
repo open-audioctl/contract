@@ -64,6 +64,10 @@ Only absolute `exec` paths inside `lib/open-audioctl/drivers` of the selected pr
 
 The read-only `Manager1.Proxy` property exposes the effective firmware and cloud proxy with URL userinfo redacted. `Manager1.SetProxy` updates the running daemon and persists the setting. The daemon passes the proxy to driver processes through `OPEN_AUDIOCTL_PROXY`, which takes precedence over standard proxy environment variables. `open-audioctld --proxy <URL>` supplies a startup override. Proxy changes restart idle drivers and defer restarts for drivers with active jobs.
 
+### Optional `Recommendations1`
+
+On the root object, `GetRecommendations() → s` returns a [versioned snapshot](../spec/recommendations/v1/snapshot.schema.json) of the last completed discovery pass. Subscribe to `RecommendationsChanged()` before reading the initial snapshot. Revision zero means discovery is pending. Revisions advance on content changes and restart with the bus owner. A `deviceKey` is an optional zero-based index into the current `Manager1.DevicePaths` list. Verify the live overview before using this hint. The daemon reports hardware support and registry diagnostics. Only a client can initiate package installation with user consent.
+
 ### `Device1`
 - Properties: `Id`, `DriverId`, `Kind`, `Vendor`, `Model`, `DisplayName`, `Address`, `Connected`, `Writable`, `ThemeIcon`, `AssetId`, `Revision: t`
 - Methods:

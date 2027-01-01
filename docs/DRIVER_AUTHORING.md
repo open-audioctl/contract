@@ -13,6 +13,7 @@ driver-<vendor>/
 ├── Cargo.toml                   # Workspace: protocol/ + driver/
 ├── Cargo.lock                   # Committed lockfile (MSRV 1.100.1, edition 2024, resolver 3)
 ├── manifest.toml                # Installed to /usr/share/open-audioctl/drivers/<vendor>.toml
+├── recommendations.json         # Optional model evidence for release catalog generation
 ├── README.md                    # Supported models matrix, feature status, verified build commands
 ├── PROTOCOL.md                  # Clean-room wire protocol documentation (no secrets)
 ├── protocol/                    # Crate open-audioctl-<vendor> ([lib], OS-agnostic)
@@ -50,6 +51,16 @@ Do not create empty placeholder directories. Shared chipset implementations (suc
 - **`protocol/src/protocol/`** implements framing, checksums, and session exchanges over `open-audioctl-transport` traits (`ByteStream`, `Clock`, `RfcommConnector`, `BleGattTransport`, `AttChannel`, `HidTransport`, `HttpClient`).
 - **`protocol/src/models/`** declares per-model `ModelSpec` tables (matching rules, `DeviceKind`, limits such as EQ bands or gain range, supported sections).
 - Adding a second model adds a new module in `protocol/src/models/`, a `[[match]]` entry in `manifest.toml` if needed, localized strings in `i18n/`, and fixture/vector tests — without duplicating wire framing or daemon/UI code.
+
+### Discovery before installation
+
+Use [recommendations.json in the template](https://github.com/open-audioctl/driver-template/blob/main/recommendations.json) and the [v1 source schema](../spec/recommendations/v1/source.schema.json). Each model references a `slug` from the driver's `models --json`. The compiler combines it with the manifest `driver_id` as `driverId/slug`, and takes the display name from the model summary. Keep this ID stable across releases. List only capabilities confirmed for that model. A dongle indicates receiver presence. Earbud connectivity and available controls come from the live device overview.
+
+Each rule references a zero-based `[[match]]` index. Keep the manifest order and these references in sync. Rules are alternatives. Within each rule all constraints apply, with any one value accepted from each list. USB HID rules inherit VID, PID and interface from the manifest and require a physical USB port. Bluetooth rules use the original trimmed BlueZ `Name`, compared exactly with ASCII case ignored. The user-editable `Alias` is display data only. Require a live, unblocked connection. Inherit UUIDs and modalias prefixes from the manifest. `modaliasPrefixes` may narrow hardware IDs. `allowUnnamed` admits an empty original name with a matching vendor UUID. `requireAudio` requires an A2DP sink, HFP or HSP UUID. Treat an explicit conflicting model name as a mismatch. A name prefix alone cannot establish identity.
+
+Add positive and negative [vectors](../spec/recommendations/v1/vectors.json) with synthetic addresses and serials. An input is a list of v1 `DiscoveredDevice` values. Expected recommendations describe one package per driver, preferring a receiver when both transports are present. Conflicting evidence suppresses the ambiguous match. This grouping leaves individual device bindings intact. Exercise the real manifest and fixture `probe` in driver conformance tests.
+
+Release maintainers pin approved driver commits and package IDs in `spec/recommendations/v1/drivers.json`. The template is excluded. Build the four pinned drivers with `cargo build --locked` using the local SDK. From `contract`, run `uv run --with jsonschema scripts/generate_catalog.py --root ..` and repeat with `--check`. Keep the generated catalog, provenance and shared matcher with each consumer. Archive builds use the checked-in snapshots offline. `open-audioctl models` still lists only installed drivers. Package hashes for Debian clients are pinned separately from model discovery.
 
 ## 3. Localization (`i18n/`)
 

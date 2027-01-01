@@ -9,10 +9,26 @@ permissions:
   contents: read
 
 jobs:
+  catalog:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libdbus-1-dev libudev-dev libssl-dev python3-jsonschema python3-pytest
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - run: /usr/bin/python3 -m pytest tests
+      - name: Check client package selection and confirmation
+        run: |
+          node tests/environment.mjs
+          node tests/transactions.mjs
+          node tests/deb.mjs
+          node tests/terminal.mjs
+      - run: PYTHON=/usr/bin/python3 bash scripts/check-catalog.sh
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
       - name: Install Rust 1.100.1
