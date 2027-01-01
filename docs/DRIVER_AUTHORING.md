@@ -52,6 +52,16 @@ Do not create empty placeholder directories. Shared chipset implementations (suc
 - **`protocol/src/models/`** declares per-model `ModelSpec` tables (matching rules, `DeviceKind`, limits such as EQ bands or gain range, supported sections).
 - Adding a second model adds a new module in `protocol/src/models/`, a `[[match]]` entry in `manifest.toml` if needed, localized strings in `i18n/`, and fixture/vector tests — without duplicating wire framing or daemon/UI code.
 
+### Vendor-neutral snapshots and RGB controls
+
+Drivers own device semantics; UI clients consume only the v1 snapshot and the optional presentation conventions below. Section, group, and control IDs are opaque except for the explicitly documented RGB channel suffixes. A client that does not implement an optional convention still renders the underlying v1 controls.
+
+- A section with the freedesktop `color-picker` icon may receive a color-shortcut presentation. Do not give any literal section ID special client behavior.
+- An RGB color group has exactly one triplet of writable `range` controls with `min=0`, `max=255`, `step=1`, no confirmation or reconnect requirement, and IDs sharing one prefix and ending in `_r`, `_g`, and `_b`. Clients may replace those three sliders with a color editor. An optional preset choice uses `<prefix>_preset`; its `custom` option may open that editor.
+- Emit only currently editable RGB groups. When a mode or another setting changes which groups are active, rebuild the section and emit `SectionChanged`; clients must not infer visibility from mode, group, or control IDs.
+- Expose lighting power as an ordinary `toggle` in `quickControls` when a compact overview control is useful. Duplicate it in the full section with identical ID, kind, writability, and localized metadata. `primaryChoiceId` remains reserved for a choice control.
+- Companion devices may share a `color-picker` section ID. A microphone opts into companion presentation by setting `subtitleSectionId` to that ID; the companion is a connected `audio_interface` snapshot from the same `driverId` exposing the same section ID and icon. This rule is metadata-driven and works with arbitrary IDs.
+
 ### Discovery before installation
 
 Use [recommendations.json in the template](https://github.com/open-audioctl/driver-template/blob/main/recommendations.json) and the [v1 source schema](../spec/recommendations/v1/source.schema.json). Each model references a `slug` from the driver's `models --json`. The compiler combines it with the manifest `driver_id` as `driverId/slug`, and takes the display name from the model summary. Keep this ID stable across releases. List only capabilities confirmed for that model. A dongle indicates receiver presence. Earbud connectivity and available controls come from the live device overview.
