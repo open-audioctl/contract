@@ -24,6 +24,7 @@ jobs:
           node tests/transactions.mjs
           node tests/deb.mjs
           node tests/terminal.mjs
+          node tests/hid.mjs
       - run: PYTHON=/usr/bin/python3 bash scripts/check-catalog.sh
   check:
     runs-on: ubuntu-latest

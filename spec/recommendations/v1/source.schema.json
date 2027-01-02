@@ -16,7 +16,7 @@
           "slug": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"},
           "capabilities": {
             "type": "array", "uniqueItems": true, "minItems": 1,
-            "items": {"enum": ["noiseControl", "equalizer", "diagnostics", "microphoneGain"]}
+            "items": {"enum": ["noiseControl", "equalizer", "diagnostics", "microphoneGain", "lighting"]}
           },
           "rules": {
             "type": "array", "minItems": 1, "uniqueItems": true,
@@ -32,7 +32,7 @@
       "required": ["match", "role"],
       "properties": {
         "match": {"type": "integer", "minimum": 0},
-        "role": {"enum": ["headset", "dongle", "microphone"]},
+        "role": {"enum": ["headset", "dongle", "microphone", "accessory"]},
         "names": {
           "type": "array", "minItems": 1, "uniqueItems": true,
           "items": {"type": "string", "maxLength": 128, "pattern": "^[!-~](?:[ -~]*[!-~])?$"}

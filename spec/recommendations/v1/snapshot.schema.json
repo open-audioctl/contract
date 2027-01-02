@@ -19,8 +19,8 @@
       "properties": {
         "modelId": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{1,31}/[a-z0-9][a-z0-9_-]{0,63}$"},
         "driverId": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{1,31}$"},
-        "role": {"enum": ["headset", "dongle", "microphone"]},
-        "transport": {"enum": ["bluetooth", "usb_hid"]},
+        "role": {"enum": ["headset", "dongle", "microphone", "accessory"]},
+        "transport": {"enum": ["bluetooth", "usb_hid", "usb_control"]},
         "deviceKey": {"type": "integer", "minimum": 0, "description": "Zero-based hint into the current Manager1.DevicePaths array. Recheck the live device before use."},
         "state": {"type": "string"}, "reason": {"type": "string"}
       },

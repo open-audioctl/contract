@@ -15,7 +15,7 @@ Record = dict[str, Any]
 CONTRACT = Path(__file__).resolve().parents[1]
 SPEC = CONTRACT / "spec/recommendations/v1"
 SCHEMAS = CONTRACT / "spec/schema/v1"
-DRIVERS = ("razer", "sony", "soundcore", "technics")
+DRIVERS = ("razer", "sony", "soundcore", "technics", "fifine")
 AUDIO = {f"0000{code}-0000-1000-8000-00805f9b34fb" for code in ("110b", "111e", "1108")}
 
 
@@ -46,7 +46,7 @@ BINDING = Draft202012Validator(
 
 
 def validate_pins(data: Record) -> list[Record]:
-    """Only the four approved repository and package pairs can enter a release."""
+    """Only the approved repository and package pairs can enter a release."""
     pins = data.get("drivers") if isinstance(data, dict) else None
     if (
         not isinstance(pins, list)
@@ -55,7 +55,7 @@ def validate_pins(data: Record) -> list[Record]:
         or type(data["schemaVersion"]) is not int
         or data["schemaVersion"] != 1
     ):
-        raise ValueError("expected a v1 release list with four drivers")
+        raise ValueError("expected a v1 release list with the approved drivers")
     for driver, pin in zip(DRIVERS, pins, strict=True):
         revision = pin.get("revision") if isinstance(pin, dict) else None
         if not isinstance(revision, str) or not re.fullmatch("[0-9a-f]{40}", revision):
@@ -135,16 +135,21 @@ def compile_rule(matches: list[Record], source: Record) -> list[Record]:
     match = matches[index]
     transport = match["transport"]
     rule = {"transport": transport, "role": source["role"]}
-    if transport == "usb_hid":
-        if (
-            set(source) != {"match", "role"}
-            or source["role"] not in {"dongle", "microphone"}
-            or "usage_page" in match
-        ):
-            raise ValueError("unsupported HID role or filter")
+    if transport in {"usb_hid", "usb_control"}:
+        allowed_roles = (
+            {"dongle", "microphone", "accessory"}
+            if transport == "usb_hid"
+            else {"microphone"}
+        )
+        if set(source) != {"match", "role"} or source["role"] not in allowed_roles:
+            raise ValueError("unsupported USB role or filter")
         rule["vid"] = int(match["vid"], 16)
         if "interface_number" in match:
             rule["interfaceNumber"] = match["interface_number"]
+        if "usage_page" in match:
+            if transport != "usb_hid":
+                raise ValueError("usage page is only valid for USB HID")
+            rule["usagePage"] = match["usage_page"]
         return [dict(rule, pid=int(pid, 16)) for pid in strings(match["pids"])]
 
     if (
@@ -279,11 +284,19 @@ def matches(rule: Record, device: Record) -> bool:
     """Check evidence on a single bound endpoint, before client deduplication."""
     if rule["transport"] != device["kind"]:
         return False
-    if device["kind"] == "usb_hid":
-        return bool(device.get("sysfsPort", "").strip()) and all(
+    if device["kind"] in {"usb_hid", "usb_control"}:
+        if not device.get("sysfsPort", "").strip() or not all(
             rule[key] == device.get(key)
             for key in ("vid", "pid", "interfaceNumber")
             if key in rule
+        ):
+            return False
+        usage_pages = device.get("usagePages", [])
+        return not (
+            device["kind"] == "usb_hid"
+            and "usagePage" in rule
+            and usage_pages
+            and rule["usagePage"] not in usage_pages
         )
     if not device.get("connected") or device.get("blocked") is not False:
         return False

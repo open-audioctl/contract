@@ -39,7 +39,29 @@ for (const entry of catalog.models) {
     assert.deepEqual(plain(recommendations.model(entry.modelId)), plain(entry));
 }
 assert.equal(recommendations.model('missing/model'), null);
-assert.equal(recommendations.identify({ kind: 'usb_control' }), null);
+assert.equal(recommendations.identify({ kind: 'unknown_transport' }), null);
+
+const usb = loadMatcher({ models: [
+    { modelId: 'example/am8', driverId: 'example', rules: [
+        { transport: 'usb_control', role: 'microphone', vid: 0x3142, pid: 0xa008, interfaceNumber: 0 },
+    ] },
+    { modelId: 'example/boom', driverId: 'example', rules: [
+        { transport: 'usb_hid', role: 'accessory', vid: 0x3142, pid: 0x66, interfaceNumber: 1, usagePage: 12 },
+    ] },
+] });
+const microphone = { kind: 'usb_control', vid: 0x3142, pid: 0xa008, interfaceNumber: 0, sysfsPort: '10-3' };
+const boom = { kind: 'usb_hid', vid: 0x3142, pid: 0x66, interfaceNumber: 1, sysfsPort: '10-4', usagePages: [12] };
+const microphoneMatch = { modelId: 'example/am8', driverId: 'example', transport: 'usb_control', role: 'microphone' };
+const boomMatch = { modelId: 'example/boom', driverId: 'example', transport: 'usb_hid', role: 'accessory' };
+assert.deepEqual(plain(usb.identify(microphone)), microphoneMatch);
+assert.deepEqual(plain(usb.identify(boom)), boomMatch);
+assert.deepEqual(plain(usb.identify({ ...boom, usagePages: [] })), boomMatch);
+assert.equal(usb.identify({ ...boom, usagePages: [0xff00] }), null);
+assert.equal(usb.identify({ ...microphone, interfaceNumber: 1 }), null);
+assert.equal(usb.identify({ ...microphone, sysfsPort: '' }), null);
+assert.deepEqual(plain(usb.suggest([
+    { endpointId: 'mic', transport: microphone }, { endpointId: 'boom', transport: boom },
+])), [boomMatch]);
 
 // Deliberately overlapping local rules exercise cases the official catalog may never produce.
 const overlapping = loadMatcher({ models: [

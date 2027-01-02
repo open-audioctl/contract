@@ -78,6 +78,63 @@ def test_manifest_filters_survive_expansion(inputs: tuple) -> None:
     ]
 
 
+def test_usb_control_and_hid_usage_page_rules() -> None:
+    """Match UAC control strictly and allow descriptor-less HID discovery."""
+    hid = catalog.compile_rule(
+        [{
+            "transport": "usb_hid",
+            "vid": "0x3142",
+            "pids": ["0x0066"],
+            "interface_number": 1,
+            "usage_page": 12,
+        }],
+        {"match": 0, "role": "accessory"},
+    )[0]
+    assert hid == {
+        "transport": "usb_hid",
+        "role": "accessory",
+        "vid": 0x3142,
+        "pid": 0x66,
+        "interfaceNumber": 1,
+        "usagePage": 12,
+    }
+    device = {
+        "kind": "usb_hid",
+        "vid": 0x3142,
+        "pid": 0x66,
+        "interfaceNumber": 1,
+        "sysfsPort": "10-4",
+    }
+    assert catalog.matches(hid, device)
+    assert catalog.matches(hid, device | {"usagePages": [12]})
+    assert not catalog.matches(hid, device | {"usagePages": [0xFF00]})
+
+    control = catalog.compile_rule(
+        [{
+            "transport": "usb_control",
+            "vid": "0x3142",
+            "pids": ["0xa008"],
+            "interface_number": 0,
+        }],
+        {"match": 0, "role": "microphone"},
+    )[0]
+    microphone = {
+        "kind": "usb_control",
+        "vid": 0x3142,
+        "pid": 0xA008,
+        "interfaceNumber": 0,
+        "sysfsPort": "10-3",
+    }
+    assert catalog.matches(control, microphone)
+    assert not catalog.matches(control, microphone | {"interfaceNumber": 1})
+    assert not catalog.matches(control, microphone | {"sysfsPort": ""})
+    with pytest.raises(ValueError, match="role"):
+        catalog.compile_rule(
+            [{"transport": "usb_control", "vid": "0x3142", "pids": ["0xa008"]}],
+            {"match": 0, "role": "accessory"},
+        )
+
+
 @pytest.mark.parametrize(
     "override",
     [
@@ -97,9 +154,7 @@ def test_refuses_to_broaden_match(inputs: tuple, override: dict) -> None:
         catalog.compile_driver("sony", *inputs)
 
 
-@pytest.mark.parametrize(
-    ("index", "filter_"), [(0, {"company_ids": [1]}), (1, {"usage_page": 0})]
-)
+@pytest.mark.parametrize(("index", "filter_"), [(0, {"company_ids": [1]})])
 def test_unrepresentable_manifest_filter(
     inputs: tuple, index: int, filter_: dict
 ) -> None:
@@ -121,7 +176,7 @@ def test_unapproved_or_ambiguous_pin() -> None:
     """Prevent a release input from choosing another package or driver path."""
     pins = [
         {"driverId": d, "package": f"open-audioctl-driver-{d}", "revision": "a" * 40}
-        for d in ("razer", "sony", "soundcore", "technics")
+        for d in catalog.DRIVERS
     ]
     for first in (
         {"driverId": "../other"},
