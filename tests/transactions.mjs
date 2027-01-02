@@ -12,7 +12,7 @@ const base = 'open-audioctl';
 const driver = 'open-audioctl-driver-sony';
 const version = '1.2.0-1';
 const distributions = ['debian:13', 'ubuntu:24.04', 'ubuntu:26.04'];
-const pins = ['', 'sony', 'razer', 'technics', 'soundcore'].map(driverId => {
+const pins = ['', 'sony', 'razer', 'technics', 'soundcore', 'fifine'].map(driverId => {
     const name = driverId ? 'open-audioctl-driver-' + driverId : base;
     return {
         driverId, package: name, version, distributions, architecture: 'amd64',
@@ -25,7 +25,7 @@ const sony = Object.freeze({
     state: 'missing', reason: 'base_missing',
 });
 const vectors = JSON.parse(readFileSync(new URL('../spec/recommendations/v1/vectors.json', import.meta.url), 'utf8'));
-const variants = ['sony-bt0f12', 'razer-dongle', 'razer-full', 'technics-audio', 'soundcore-usb', 'soundcore-full']
+const variants = ['sony-bt0f12', 'razer-dongle', 'razer-full', 'technics-audio', 'soundcore-usb', 'soundcore-full', 'fifine-am8', 'fifine-boom']
     .map(id => vectors.find(vector => vector.id === id).expected[0]);
 const models = [];
 for (const { modelId, driverId, transport, role } of variants) {
@@ -63,6 +63,11 @@ function rejects(result, error) {
 const missing = { ...sony, reason: 'driver_missing' };
 const installed = { ...arch, installed: { [base]: version } };
 const onlySony = 'paru -S --needed -- open-audioctl-driver-sony';
+const fifineMissing = {
+    modelId: 'fifine/bm66pro', driverId: 'fifine', transport: 'usb_hid', role: 'accessory',
+    state: 'missing', reason: 'driver_missing',
+};
+assert.equal(plan(installed, fifineMissing).command, 'paru -S --needed -- open-audioctl-driver-fifine');
 assert.equal(plan(installed, missing).command, onlySony);
 assert.equal(plan(installed, missing, 'yay').command, 'yay -S --needed -- open-audioctl-driver-sony');
 assert.equal(plan({ ...installed, yay: false }, missing, 'yay').command, onlySony);
