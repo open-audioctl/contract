@@ -9,19 +9,19 @@ const { inspectCommand, parse } = vm.runInNewContext(
 );
 const plain = value => JSON.parse(JSON.stringify(value));
 const empty = {
-    family: 'unsupported', distribution: '', architecture: '', paru: false, yay: false,
+    family: 'unsupported', distribution: '', architecture: '', git: false, makepkg: false,
     terminal: '', installed: {}, running: false, last: null, source: 'none',
 };
 assert.deepEqual(plain(parse('')), empty);
 assert.deepEqual(plain(parse(null)), empty);
 assert.deepEqual(plain(parse('x'.repeat(8193))), empty);
 assert.deepEqual(plain(parse([
-    'environment\t1', 'platform\tdeb\tdebian:13\tamd64', 'paru\t1', 'yay\t1',
+    'environment\t1', 'platform\tdeb\tdebian:13\tamd64', 'git\t1', 'makepkg\t1',
     'terminal\tkonsole', 'installed\topen-audioctl\t2:1.2.0~rc1-1',
     'installed\topen-audioctl-driver-sony\t1.2.0-1', 'running\t1',
     'last\tsony\t0\t1798761600', 'source\tboth',
 ].join('\n'))), {
-    ...empty, family: 'deb', distribution: 'debian:13', architecture: 'amd64', paru: true, yay: true,
+    ...empty, family: 'deb', distribution: 'debian:13', architecture: 'amd64', git: true, makepkg: true,
     terminal: 'konsole', installed: { 'open-audioctl': '2:1.2.0~rc1-1', 'open-audioctl-driver-sony': '1.2.0-1' },
     running: true, last: { driverId: 'sony', code: 0, time: 1798761600 }, source: 'both',
 });
@@ -74,9 +74,9 @@ mkdir -p /tmp/helpers "$XDG_RUNTIME_DIR/open-audioctl-install" \\
     /tmp/system-data/plasma/plasmoids/io.github.open_audioctl.plasma
 touch "$XDG_DATA_HOME/plasma/plasmoids/io.github.open_audioctl.plasma/metadata.json" \\
     /tmp/system-data/plasma/plasmoids/io.github.open_audioctl.plasma/metadata.json
-for helper in paru yay; do
-    printf '#!/bin/sh\\nexit 99\\n' > "/tmp/helpers/$helper"
-    chmod +x "/tmp/helpers/$helper"
+for tool in git makepkg; do
+    printf '#!/bin/sh\\nexit 99\\n' > "/tmp/helpers/$tool"
+    chmod +x "/tmp/helpers/$tool"
 done
 cd "$XDG_RUNTIME_DIR/open-audioctl-install"
 printf 'base\\t130\\t1798761600\\n' > result
@@ -86,8 +86,8 @@ printf 'base\\t130\\t1798761600\\n' > result
 ) 9>lock
 `);
     assert.equal(state.source, 'both');
-    assert.equal(state.paru, true);
-    assert.equal(state.yay, true);
+    assert.equal(state.git, true);
+    assert.equal(state.makepkg, true);
     assert.equal(state.running, true);
     assert.deepEqual(state.last, { driverId: 'base', code: 130, time: 1798761600 });
 

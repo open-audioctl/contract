@@ -22,6 +22,7 @@ jobs:
         run: |
           node tests/environment.mjs
           node tests/transactions.mjs
+          node tests/aur-transaction.mjs
           node tests/deb.mjs
           node tests/terminal.mjs
           node tests/hid.mjs

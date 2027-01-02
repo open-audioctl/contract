@@ -15,7 +15,8 @@ const distributions = ['debian:13', 'ubuntu:24.04', 'ubuntu:26.04'];
 const pins = ['', 'sony', 'razer', 'technics', 'soundcore', 'fifine'].map(driverId => {
     const name = driverId ? 'open-audioctl-driver-' + driverId : base;
     return {
-        driverId, package: name, version, distributions, architecture: 'amd64',
+        driverId, package: name, version, aurVersion: version,
+        aurRevision: driverId ? 'b'.repeat(40) : 'a'.repeat(40), distributions, architecture: 'amd64',
         repository: 'open-audioctl/' + (driverId ? 'driver-' + driverId : 'daemon'),
         tag: 'v1.2.0', file: `${name}_${version}_amd64.deb`, sha256: 'ab'.repeat(32),
     };
@@ -44,16 +45,24 @@ function planner(packages) {
 }
 const { plan, installedAtTarget } = planner(pins);
 const arch = Object.freeze({
-    family: 'arch', distribution: 'arch', architecture: 'x86_64', paru: true, yay: true,
+    family: 'arch', distribution: 'arch', architecture: 'x86_64', git: true, makepkg: true,
     terminal: 'konsole', installed: Object.freeze({}), running: false, last: null, source: 'none',
 });
-const clean = plan(arch, sony, '');
+const clean = plan(arch, sony);
 assert.equal(clean.error, '');
 assert.equal(clean.driverId, 'sony');
 assert.equal(clean.source, 'aur');
+assert.equal(clean.helper, undefined);
 assert.deepEqual([...clean.packages], [base, driver]);
-assert.equal(clean.command, 'paru -S --needed -- open-audioctl open-audioctl-driver-sony');
-assert.equal(plan(arch, null).command, 'paru -S --needed -- open-audioctl');
+assert.ok(clean.command.startsWith("sh -c '"));
+assert.ok(clean.command.includes(pins[0].aurRevision));
+assert.ok(clean.command.includes(pins[1].aurRevision));
+assert.ok(!clean.command.includes('paru -S'));
+const baseOnly = plan(arch, null);
+assert.equal(baseOnly.error, '');
+assert.deepEqual([...baseOnly.packages], [base]);
+assert.ok(baseOnly.command.includes(pins[0].aurRevision));
+assert.ok(!baseOnly.command.includes(pins[1].aurRevision));
 
 function rejects(result, error) {
     assert.equal(result.error, error);
@@ -62,17 +71,18 @@ function rejects(result, error) {
 
 const missing = { ...sony, reason: 'driver_missing' };
 const installed = { ...arch, installed: { [base]: version } };
-const onlySony = 'paru -S --needed -- open-audioctl-driver-sony';
+const onlySony = plan(installed, missing).command;
 const fifineMissing = {
     modelId: 'fifine/bm66pro', driverId: 'fifine', transport: 'usb_hid', role: 'accessory',
     state: 'missing', reason: 'driver_missing',
 };
-assert.equal(plan(installed, fifineMissing).command, 'paru -S --needed -- open-audioctl-driver-fifine');
-assert.equal(plan(installed, missing).command, onlySony);
-assert.equal(plan(installed, missing, 'yay').command, 'yay -S --needed -- open-audioctl-driver-sony');
-assert.equal(plan({ ...installed, yay: false }, missing, 'yay').command, onlySony);
-assert.equal(plan({ ...installed, paru: false }, missing, 'paru').helper, 'yay');
-const manual = plan({ ...arch, yay: false, paru: false }, sony);
+const fifinePlan = plan(installed, fifineMissing);
+assert.equal(fifinePlan.error, '');
+assert.deepEqual([...fifinePlan.packages], ['open-audioctl-driver-fifine']);
+assert.ok(fifinePlan.command.includes(pins.find(pin => pin.driverId === 'fifine').aurRevision));
+rejects(plan({ ...installed, git: false }, missing), 'no_helper');
+rejects(plan({ ...installed, makepkg: false }, missing), 'no_helper');
+const manual = plan({ ...installed, git: false, makepkg: false }, missing);
 rejects(manual, 'no_helper');
 assert.equal(manual.source, 'manual');
 assert.equal(manual.url, 'https://aur.archlinux.org/packages/open-audioctl-driver-sony');
@@ -128,7 +138,7 @@ for (const [state, reason] of [
 
 const old = { ...arch, installed: { [base]: '1.1.2-1', [driver]: '1.1.2-3' } };
 assert.equal(plan(old, legacy).command, clean.command);
-assert.equal(plan({ ...old, status: 'legacy' }, null).command, 'paru -S --needed -- open-audioctl');
+assert.equal(plan({ ...old, status: 'legacy' }, null).command, baseOnly.command);
 for (const [state, reason] of [['busy', 'active_job'], ['conflict', 'other_owner'],
     ['conflict', 'user_override'], ['error', 'access_denied'], ['error', 'probe_rejected']]) {
     rejects(plan(old, { ...sony, state, reason }), reason);
@@ -142,7 +152,7 @@ for (const newer of ['1.2.0-2', '1.2.0-10', '1.10.0-1', '2.0.0-1', '1:1.0.0-1'])
     rejects(plan(env, null), 'up_to_date');
     rejects(plan(env, missing), 'not_registered');
     assert.equal(plan({ ...arch, installed: { [base]: newer } }, missing).command, onlySony);
-    assert.equal(plan({ ...arch, installed: { [driver]: newer } }, sony).command, 'paru -S --needed -- open-audioctl');
+    assert.equal(plan({ ...arch, installed: { [driver]: newer } }, sony).command, baseOnly.command);
 }
 for (const value of ['1.x-1', '', attack, '1.1.2-git']) {
     rejects(plan({ ...arch, installed: { [base]: value } }, missing), 'unknown_version');
@@ -150,7 +160,10 @@ for (const value of ['1.x-1', '', attack, '1.1.2-git']) {
 
 for (const variant of variants) {
     const choice = { ...missing, ...variant };
-    assert.equal(plan(installed, choice).command, `paru -S --needed -- open-audioctl-driver-${variant.driverId}`);
+    const result = plan(installed, choice);
+    assert.equal(result.error, '');
+    assert.deepEqual([...result.packages], [`open-audioctl-driver-${variant.driverId}`]);
+    assert.ok(result.command.includes(pins.find(pin => pin.driverId === variant.driverId).aurRevision));
 }
 for (const source of ['none', 'user', 'system', 'both']) {
     assert.equal(plan({ ...installed, source }, missing).command, onlySony);
@@ -168,10 +181,10 @@ for (const distribution of distributions) {
         [installed, missing, [driver]], [oldSony, bound, [driver]],
         [{ installed: { [base]: '1.1.2-1', [driver]: '1.2.0-10' } }, legacy, [base]],
     ]) {
-        const result = plan({ ...env, installed: inventory.installed }, record, 'yay');
+        const result = plan({ ...env, installed: inventory.installed }, record);
         assert.equal(result.error, '');
         assert.equal(result.source, 'github');
-        assert.equal(result.helper, '');
+        assert.equal(result.helper, undefined);
         assert.equal(result.terminal, '');
         assert.deepEqual([...result.packages], expected);
         assert.ok(result.command.includes(distribution));
@@ -197,6 +210,10 @@ for (const subset of [undefined, [], [basePin], [sonyPin], [basePin, null], [bas
 }
 rejects(planner([basePin]).plan(arch, sony), 'missing_pin');
 rejects(planner([basePin, { ...sonyPin, package: attack }]).plan(arch, sony), 'missing_pin');
+rejects(planner([basePin, { ...sonyPin, aurRevision: 'main' }]).plan(arch, sony), 'missing_pin');
+rejects(planner([basePin, { ...sonyPin, aurRevision: 'x'.repeat(40) }]).plan(arch, sony), 'missing_pin');
+rejects(planner([basePin, { ...sonyPin, aurVersion: '1.2.0' }]).plan(arch, sony), 'missing_pin');
+rejects(planner([basePin, sonyPin, { ...sonyPin, aurRevision: 'c'.repeat(40) }]).plan(arch, sony), 'missing_pin');
 const split = planner([basePin, { ...sonyPin, distributions: ['debian:13'] },
     { ...sonyPin, distributions: ['ubuntu:24.04', 'ubuntu:26.04'] }]);
 assert.equal(split.plan(arch, sony).command, clean.command);
